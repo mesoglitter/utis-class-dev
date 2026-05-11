@@ -6759,6 +6759,17 @@ int perturbations_total_stress_energy(
                                       double * y,
                                       struct perturbations_workspace * ppw
                                       ) {
+
+  /* ========================================================= */
+  /* UTIS: local clustering fraction for stress-energy source   */
+  /* ========================================================= */
+  double utis_current_clustering = 1.0;
+
+  if (pba->utis.has_utis == _TRUE_) {
+    utis_current_clustering =
+      ppw->pvecback[pba->index_bg_utis_clustering_fraction];
+  }
+
   /** Summary: */
 
   /** - define local variables */
@@ -6946,19 +6957,19 @@ int perturbations_total_stress_energy(
 
     /* cdm contribution */
     if (pba->has_cdm == _TRUE_) {
-      ppw->delta_rho += ppw->pvecback[pba->index_bg_rho_cdm]*y[ppw->pv->index_pt_delta_cdm]; // contribution to total perturbed stress-energy
+      ppw->delta_rho += utis_current_clustering*ppw->pvecback[pba->index_bg_rho_cdm]*y[ppw->pv->index_pt_delta_cdm]; // UTIS-scaled CDM contribution to total perturbed stress-energy
       if (ppt->gauge == newtonian)
-        ppw->rho_plus_p_theta = ppw->rho_plus_p_theta + ppw->pvecback[pba->index_bg_rho_cdm]*y[ppw->pv->index_pt_theta_cdm]; // contribution to total perturbed stress-energy
+        ppw->rho_plus_p_theta = ppw->rho_plus_p_theta + utis_current_clustering*ppw->pvecback[pba->index_bg_rho_cdm]*y[ppw->pv->index_pt_theta_cdm]; // UTIS-scaled contribution to total perturbed stress-energy
 
       ppw->rho_plus_p_tot += ppw->pvecback[pba->index_bg_rho_cdm];
 
       if (ppt->has_source_delta_m == _TRUE_) {
-        delta_rho_m += ppw->pvecback[pba->index_bg_rho_cdm]*y[ppw->pv->index_pt_delta_cdm]; // contribution to delta rho_matter
+        delta_rho_m += utis_current_clustering*ppw->pvecback[pba->index_bg_rho_cdm]*y[ppw->pv->index_pt_delta_cdm]; // UTIS-scaled CDM contribution to delta rho_matter
         rho_m += ppw->pvecback[pba->index_bg_rho_cdm];
       }
       if ((ppt->has_source_delta_m == _TRUE_) || (ppt->has_source_theta_m == _TRUE_)) {
         if (ppt->gauge == newtonian)
-          rho_plus_p_theta_m += ppw->pvecback[pba->index_bg_rho_cdm]*y[ppw->pv->index_pt_theta_cdm]; // contribution to [(rho+p)theta]_matter
+          rho_plus_p_theta_m += utis_current_clustering*ppw->pvecback[pba->index_bg_rho_cdm]*y[ppw->pv->index_pt_theta_cdm]; // UTIS-scaled contribution to [(rho+p)theta]_matter
         rho_plus_p_m += ppw->pvecback[pba->index_bg_rho_cdm];
       }
     }
@@ -9234,7 +9245,7 @@ int perturbations_derivs(double tau,
         dy[pv->index_pt_delta_cdm] =
           -(
             y[pv->index_pt_theta_cdm]
-            + utis_current_clustering * metric_continuity
+            + metric_continuity
           ); /* cdm density */
 
         dy[pv->index_pt_theta_cdm] =
@@ -9246,7 +9257,7 @@ int perturbations_derivs(double tau,
 
       if (ppt->gauge == synchronous) {
         dy[pv->index_pt_delta_cdm] =
-          - utis_current_clustering * metric_continuity; /* cdm density */
+          - metric_continuity; /* cdm density */
       }
     }
 
